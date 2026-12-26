@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "ingest": "tsx run.ts"
+    "ingest": "tsx run.ts",
+    "test": "tsx --test compact.test.ts"
   },
   "dependencies": {
     "adm-zip": "^0.5.16",

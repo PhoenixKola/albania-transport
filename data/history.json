@@ -1,5 +1,17 @@
 [
   {
+    "updatedAt": "2026-12-26T21:16:51.152Z",
+    "hash": "sha256:63086f7dc148415105a9f4ceb39bfcd6a07bde915162ec2cf975f4236617f08a:20270624",
+    "counts": {
+      "routes": 27,
+      "stops": 490,
+      "trips": 24631,
+      "tripsWithStopTimes": 24631,
+      "stopsWithTimes": 490,
+      "shapes": 48
+    }
+  },
+  {
     "updatedAt": "2026-09-30T10:47:02.981Z",
     "hash": "sha256:3ea7d4996fb7b61c1f5db43634495499e9fb9730a8c2c72bd31ea685259e4f0c",
     "counts": {

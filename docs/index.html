@@ -4,15 +4,32 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Tirana Transport — Sources</title>
+    <link rel="icon" href="./icon.png" />
     <style>
-      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 24px; line-height: 1.5; }
-      .card { border: 1px solid #ddd; border-radius: 12px; padding: 16px; margin: 12px 0; }
-      a { word-break: break-all; }
-      code { background: #f6f6f6; padding: 2px 6px; border-radius: 6px; }
+      :root { color-scheme: light dark; --bg: #f1f3f6; --card: #fff; --text: #12161f; --muted: #525c6d; --link: #b81c29; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0d1015; --card: #171b23; --text: #f2f4f7; --muted: #a8b1bf; --link: #ff7c82; } }
+      * { box-sizing: border-box; }
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; line-height: 1.55; background: var(--bg); color: var(--text); }
+      header { background: #c4202e; color: #fff; border-bottom: 8px solid #ffb71b; }
+      header div, main { max-width: 760px; margin: 0 auto; padding: 24px 20px; }
+      header div { display: flex; align-items: center; gap: 16px; }
+      header img { width: 64px; height: 64px; border-radius: 15px; }
+      h1 { font-size: 1.6rem; line-height: 1.2; margin: 0; }
+      h2 { font-size: 1.15rem; margin: 0 0 8px; }
+      .card { background: var(--card); border-radius: 16px; padding: 18px 20px; margin: 0 0 14px; }
+      ul { padding-left: 20px; margin: 8px 0; }
+      a { color: var(--link); word-break: break-word; }
+      small { color: var(--muted); }
     </style>
   </head>
   <body>
-    <h1>Tirana Transport — Sources</h1>
+    <header>
+      <div>
+        <img src="./icon.png" alt="" width="64" height="64" />
+        <h1>Tirana Transport: data sources</h1>
+      </div>
+    </header>
+    <main>
 
     <div class="card">
       <h2>Disclaimer</h2>
@@ -34,7 +51,12 @@
         </li>
         <li>
           GTFS dataset (official download):
-          <a href="https://pt.tirana.al/gtfs/gtfs.zip">https://pt.tirana.al/gtfs/gtfs.zip</a>
+          <a href="https://pt.tirana.al/gtfs/gtfs.zip">https://pt.tirana.al/gtfs/gtfs.zip</a>,
+          licensed CC BY-SA 4.0
+        </li>
+        <li>
+          Map: <a href="https://openfreemap.org">OpenFreeMap</a>, © OpenMapTiles, data from
+          <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
         </li>
       </ul>
     </div>
@@ -43,10 +65,11 @@
       <h2>App data (derived JSON)</h2>
       <p>
         The app may use processed JSON generated from the GTFS dataset for performance/offline caching.
-        These files are rebuilt automatically.
+        These files are rebuilt automatically. Trips whose published running time is an obvious typo are corrected in feed.json.
       </p>
       <ul>
         <li><a href="./latest.json">latest.json</a></li>
+        <li><a href="./feed.json">feed.json</a> (everything in one compact file)</li>
         <li><a href="./routes.json">routes.json</a></li>
         <li><a href="./stops.json">stops.json</a></li>
         <li><a href="./trips.json">trips.json</a></li>
@@ -57,5 +80,6 @@
       </ul>
       <p><small>Last build time is stored in <code>latest.json</code>.</small></p>
     </div>
+    </main>
   </body>
 </html>

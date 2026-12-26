@@ -3,17 +3,23 @@ import path from "node:path";
 import crypto from "node:crypto";
 import AdmZip from "adm-zip";
 import { parse } from "csv-parse/sync";
+import { buildCompactFeed } from "./compact.js";
+import { dateAfter, LEGACY_DAYS, LEGACY_RENEW_DAYS, legacyFeed } from "./legacy.js";
 
 const GTFS_URL = "https://pt.tirana.al/gtfs/gtfs.zip";
 
 const ROOT = path.resolve(process.cwd(), "..");
 const DATA_DIR = path.join(ROOT, "data");
-const TMP_DIR = path.join(ROOT, ".tmp");
 
 type Latest = {
   updatedAt: string;
   source: string;
   hash: string;
+  validTo: string;
+  /** Last day covered by the files that 1.x apps download. */
+  legacyTo?: string;
+  /** Single-file feed for app 2.x. Kept out of `files` because 1.x downloads everything listed there. */
+  compact: string;
   files: Record<string, string>;
   counts: Record<string, number>;
 };
@@ -115,22 +121,29 @@ function toTime(v: any) {
 
 async function main() {
   ensureDir(DATA_DIR);
-  ensureDir(TMP_DIR);
 
   let zipBuf: Buffer;
   try {
     zipBuf = await downloadWithRetry(GTFS_URL, { retries: 6, timeoutMs: 90_000, backoffMs: 7_000 });
   } catch (e: any) {
-    console.warn("GTFS download unavailable; keeping existing data. Reason:", e?.message || e);
+    console.warn("::warning::GTFS download unavailable; keeping existing data. Reason:", e?.message || e);
     return;
   }
 
-  const hash = `sha256:${sha256(zipBuf)}`;
+  const today = new Date();
+  const legacyTo = dateAfter(today, LEGACY_DAYS);
+  const zipHash = `sha256:${sha256(zipBuf)}`;
+  // The date is part of the hash because apps only download again when the hash changes.
+  const hash = `${zipHash}:${legacyTo}`;
 
   const prevLatest = readJson<Latest | null>(path.join(DATA_DIR, "latest.json"), null);
+  const unchanged =
+    !!prevLatest?.hash.startsWith(zipHash) &&
+    (prevLatest.legacyTo ?? "") >= [dateAfter(today, LEGACY_RENEW_DAYS), prevLatest.validTo].sort()[0];
 
   const requiredOutputs = [
     "latest.json",
+    "feed.json",
     "routes.json",
     "stops.json",
     "trips.json",
@@ -143,19 +156,16 @@ async function main() {
 
   const missingOutputs = requiredOutputs.filter((f) => !fs.existsSync(path.join(DATA_DIR, f)));
 
-  if (prevLatest?.hash === hash && missingOutputs.length === 0) {
-    console.log("No change in gtfs.zip hash and all outputs exist. Exiting.");
+  if (unchanged && missingOutputs.length === 0) {
+    console.log("No change in gtfs.zip and all outputs exist. Exiting.");
     return;
   }
 
-  if (prevLatest?.hash === hash && missingOutputs.length > 0) {
+  if (unchanged) {
     console.log("GTFS unchanged but outputs missing, regenerating:", missingOutputs.join(", "));
   }
 
-  const zipPath = path.join(TMP_DIR, "gtfs.zip");
-  fs.writeFileSync(zipPath, zipBuf);
-
-  const zip = new AdmZip(zipPath);
+  const zip = new AdmZip(zipBuf);
 
   const routesRows = readCsvFromZip(zip, "routes.txt");
   const stopsRows = readCsvFromZip(zip, "stops.txt");
@@ -170,7 +180,8 @@ async function main() {
       id: toStr(r.route_id),
       shortName: toStr(r.route_short_name),
       longName: toStr(r.route_long_name),
-      type: toInt(r.route_type)
+      type: toInt(r.route_type),
+      color: /^[0-9a-f]{6}$/i.test(toStr(r.route_color)) ? `#${toStr(r.route_color).toUpperCase()}` : "#5B6472"
     }))
     .filter((r: any) => r.id);
 
@@ -195,7 +206,7 @@ async function main() {
     .filter((t: any) => t.id && t.routeId && t.serviceId);
 
   const stopTimesByTrip: Record<string, any[]> = {};
-  const stopTimesByStop: Record<string, any[]> = {};
+  const stopIdsWithTimes = new Set<string>();
 
   for (const st of stopTimesRows) {
     const tripId = toStr(st.trip_id);
@@ -208,21 +219,13 @@ async function main() {
     const departure = toTime(st.departure_time);
 
     (stopTimesByTrip[tripId] ||= []).push({ stopId, arrival, departure, seq });
-    (stopTimesByStop[stopId] ||= []).push({ tripId, arrival, departure, seq });
+    stopIdsWithTimes.add(stopId);
   }
 
   for (const k of Object.keys(stopTimesByTrip)) {
     stopTimesByTrip[k] = stopTimesByTrip[k].sort((a, b) => a.seq - b.seq);
     if (!stopTimesByTrip[k].length) delete stopTimesByTrip[k];
   }
-
-  for (const k of Object.keys(stopTimesByStop)) {
-    stopTimesByStop[k] = stopTimesByStop[k].sort((a, b) => a.seq - b.seq);
-    if (!stopTimesByStop[k].length) delete stopTimesByStop[k];
-  }
-
-  const routeTrips: Record<string, string[]> = {};
-  for (const t of trips) (routeTrips[t.routeId] ||= []).push(t.id);
 
   const services = {
     calendar: calendarRows
@@ -268,21 +271,32 @@ async function main() {
   routes.sort((a, b) => (a.shortName || a.longName).localeCompare(b.shortName || b.longName));
   stops.sort((a, b) => a.name.localeCompare(b.name));
 
+  if (!routes.length || !stops.length || !trips.length || !Object.keys(stopTimesByTrip).length) {
+    throw new Error("The GTFS download has empty tables; refusing to publish it.");
+  }
+
+  const now = today.toISOString();
+  const compact = buildCompactFeed({ hash, updatedAt: now, routes, stops, trips, stopTimesByTrip, services, shapes: shapesById });
+  const legacy = legacyFeed(trips, stopTimesByTrip, services, today);
+  const writeLegacy = (name: string, data: unknown) => fs.writeFileSync(path.join(DATA_DIR, name), JSON.stringify(data), "utf8");
+
   writeJson(path.join(DATA_DIR, "routes.json"), routes);
   writeJson(path.join(DATA_DIR, "stops.json"), stops);
-  writeJson(path.join(DATA_DIR, "trips.json"), trips);
-  writeJson(path.join(DATA_DIR, "stop_times_by_trip.json"), stopTimesByTrip);
-  writeJson(path.join(DATA_DIR, "stop_times_by_stop.json"), stopTimesByStop);
-  writeJson(path.join(DATA_DIR, "route_trips.json"), routeTrips);
-  writeJson(path.join(DATA_DIR, "services.json"), services);
+  writeLegacy("trips.json", legacy.trips);
+  writeLegacy("stop_times_by_trip.json", legacy.stopTimesByTrip);
+  writeLegacy("stop_times_by_stop.json", legacy.stopTimesByStop);
+  writeLegacy("route_trips.json", legacy.routeTrips);
+  writeLegacy("services.json", legacy.services);
   writeJson(path.join(DATA_DIR, "shapes.json"), shapesById);
-
-  const now = new Date().toISOString();
+  fs.writeFileSync(path.join(DATA_DIR, "feed.json"), JSON.stringify(compact), "utf8");
 
   const latest: Latest = {
     updatedAt: now,
     source: GTFS_URL,
     hash,
+    validTo: compact.validTo,
+    legacyTo,
+    compact: "feed.json",
     files: {
       routes: "routes.json",
       stops: "stops.json",
@@ -298,17 +312,18 @@ async function main() {
       stops: stops.length,
       trips: trips.length,
       tripsWithStopTimes: Object.keys(stopTimesByTrip).length,
-      stopsWithTimes: Object.keys(stopTimesByStop).length,
+      stopsWithTimes: stopIdsWithTimes.size,
       shapes: Object.keys(shapesById).length
     }
   };
 
   writeJson(path.join(DATA_DIR, "latest.json"), latest);
 
-  const history = readJson<any[]>(path.join(DATA_DIR, "history.json"), []);
+  const history = readJson<any[]>(path.join(DATA_DIR, "history.json"), []).filter((h) => h.hash !== hash);
   history.unshift({ updatedAt: now, hash, counts: latest.counts });
   writeJson(path.join(DATA_DIR, "history.json"), history.slice(0, 60));
 
+  console.log(`Repaired ${compact.repaired} trips with a mistyped running time.`);
   console.log("Built feed:", latest);
 }
 

@@ -32,11 +32,13 @@ jobs:
       - run: npm run ingest
         working-directory: ingest
 
+      - run: npm test
+        working-directory: ingest
+
       - run: |
           mkdir -p docs
           rm -f docs/*.json
-          cp -f data/*.json docs/ 2>/dev/null || true
-          cp -f data/*.json docs/ 2>/dev/null || true
+          cp -f data/*.json docs/
         shell: bash
 
       - run: |

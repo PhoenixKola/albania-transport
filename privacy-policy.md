@@ -1,23 +1,24 @@
 # Privacy Policy — Tirana Transport
 
-_Last updated: 2026-03-01_
+_Last updated: 2026-12-26_
 
-Tirana Transport (“the App”) helps you browse Tirana public transport routes and stops, view scheduled departures, save favorites, and see nearby stops.
+Tirana Transport (“the App”) helps you browse Tirana public transport routes and stops, view scheduled departures, plan trips, save favorites, and see nearby stops.
 
 ## What data we collect
-**We do not ask for or collect personal information** such as your name, email address, phone number, contacts, photos, or precise location.
+**We do not ask for or collect personal information** such as your name, email address, phone number, contacts or photos. Your location, if you allow it, is used only on your device (see below).
 
 ## Data stored on your device
 The App stores the following **locally on your device** (on-device storage) to provide core functionality and remember your preferences:
 - Selected language (Albanian/English)
+- Appearance (light/dark)
 - Favorite routes and stops
-- Cached schedule/feed files (downloaded GTFS-derived JSON) for offline use
+- Recently chosen stops
+- A cached timetable file for offline use
 
 This data stays on your device and is not sent to us.
 
 ## Location
-The App includes an optional “Nearby Stops” feature.
-- If you grant permission, the App uses your **approximate device location** to calculate which stops are closest to you.
+Location is optional. If you grant permission, the App uses your **device location** (approximate or precise, as you choose) while the App is open to show the closest stops, your position on the map, and trips starting from where you are.
 - Your location is processed **on-device** and is **not** sent to us.
 
 You can disable location access at any time in your device settings.
@@ -26,6 +27,7 @@ You can disable location access at any time in your device settings.
 The App fetches public transport schedule data from publicly available sources:
 - Static GTFS feed: `https://pt.tirana.al/gtfs/gtfs.zip`
 - The App may also fetch a publicly hosted, generated JSON feed derived from the GTFS data (for faster downloads).
+- Map background: `https://tiles.openfreemap.org` (OpenFreeMap). When you view a map, your device requests the map tiles for the area on screen, so that service receives your IP address and the area being viewed, as with any web request. No account or identifier is sent.
 
 The App uses these sources to display routes, stops, and scheduled departures.
 

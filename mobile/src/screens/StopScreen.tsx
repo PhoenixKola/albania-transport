@@ -1,228 +1,198 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons } from "@expo/vector-icons";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import React from "react";
+import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { directionLabel, useLang } from "../i18n";
+import { boardRows, patternPath } from "../lib/network";
+import type { Place } from "../lib/planner";
+import { TransitMap } from "../map/TransitMap";
+import type { RootParams } from "../navigation";
+import { useNetwork } from "../state/network";
+import { useNow } from "../state/useNow";
+import { useUser } from "../state/user";
+import { GUTTER, RADIUS, useTheme } from "../theme";
+import { DepartureRow } from "../ui/Board";
+import { Button, Card, Divider, Header, IconButton, LineBadge, Press, SectionTitle, Txt } from "../ui";
+import { Timetable } from "../ui/Timetable";
 
-import { readCachedJson } from "../feed/FeedService";
-import type { Route, Services, Stop, StopTimesByStop, Trip } from "../types/feed";
-import { isServiceActiveOnDate, minutesToLabel, upcomingOccurrencesForTime } from "../utils/schedule";
-import { getFavorites, toggleFavoriteStop } from "../storage/favorites";
-import { useLang } from "../hooks/useLang";
-import { I18N } from "../i18n";
+export default function StopScreen({ route, navigation }: NativeStackScreenProps<RootParams, "Stop">) {
+  const { net } = useNetwork();
+  const { t } = useLang();
+  const { c } = useTheme();
+  const now = useNow();
+  const { favorites, toggleStop, setFrom, setTo } = useUser();
+  const stop = net.stops[net.stopById.get(route.params.stopId) ?? 0];
+  const group = net.groups[stop.group];
+  const others = group.stops.filter((i) => i !== stop.index);
+  const saved = favorites.stops.includes(stop.id);
 
-import { UI } from "../ui/ui";
-import { AnimatedPressable } from "../ui/ui";
-import { TopBar, EmptyState, ListItem } from "../ui/components";
-
-type DepartureRow = {
-  label: string;
-  inMinutes: number;
-  headsign: string;
-  routeLabel: string;
-  tripId: string;
-};
-
-export default function StopScreen({ route, navigation }: any) {
-  const { lang } = useLang();
-  const t = I18N[lang];
-
-  const stopId: string = route.params.stopId;
-
-  const [loading, setLoading] = useState(true);
-  const [stop, setStop] = useState<Stop | null>(null);
-  const [rows, setRows] = useState<DepartureRow[]>([]);
-  const [routeChips, setRouteChips] = useState<Array<{ id: string; label: string }>>([]);
-  const [error, setError] = useState<string | null>(null);
-  const [isFav, setIsFav] = useState(false);
-
-  useEffect(() => {
-    (async () => {
-      const f = await getFavorites();
-      setIsFav(f.stops.includes(stopId));
-    })();
-  }, [stopId]);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const now = new Date();
-
-        const stops = await readCachedJson<Stop[]>("stops.json");
-        const trips = await readCachedJson<Trip[]>("trips.json");
-        const routes = await readCachedJson<Route[]>("routes.json");
-        const services = await readCachedJson<Services>("services.json");
-        const stopTimesByStop = await readCachedJson<StopTimesByStop>("stop_times_by_stop.json");
-
-        const s = stops.find((x) => x.id === stopId) || null;
-        setStop(s);
-
-        const times = stopTimesByStop[stopId] || [];
-        if (!times.length) {
-          setError(lang === "sq" ? "Nuk u gjetën nisje të planifikuara për këtë stacion." : "No scheduled departures found for this stop.");
-          return;
-        }
-
-        const tripsMap: Record<string, Trip> = {};
-        for (const tt of trips) tripsMap[tt.id] = tt;
-
-        const routesMap: Record<string, Route> = {};
-        for (const rr of routes) routesMap[rr.id] = rr;
-
-        const routeSet = new Set<string>();
-        for (const tt of times) {
-          const trip = tripsMap[tt.tripId];
-          if (!trip) continue;
-          routeSet.add(trip.routeId);
-        }
-
-        const chips = Array.from(routeSet)
-          .map((id) => {
-            const rr = routesMap[id];
-            const label = (rr?.shortName || rr?.longName || id).trim();
-            return { id, label };
-          })
-          .sort((a, b) => a.label.localeCompare(b.label));
-        setRouteChips(chips);
-
-        const out: DepartureRow[] = [];
-
-        for (const tt of times) {
-          const trip = tripsMap[tt.tripId];
-          if (!trip) continue;
-          if (!isServiceActiveOnDate(services, trip.serviceId, now)) continue;
-
-          const time = (tt.departure || tt.arrival || "").trim();
-          if (!time) continue;
-
-          const occ = upcomingOccurrencesForTime(time, now);
-          const departureMins = occ.minutes;
-          const nowMins = now.getHours() * 60 + now.getMinutes();
-          const diff =
-            occ.dayOffset === 0 ? departureMins - nowMins : 24 * 60 - nowMins + (departureMins % (24 * 60));
-          if (diff < 0) continue;
-
-          const rr = routesMap[trip.routeId];
-          const routeLabel = (rr?.shortName || rr?.longName || trip.routeId).trim();
-          const headsign = trip.headsign || (rr?.longName ?? "");
-
-          const label = minutesToLabel(departureMins);
-          out.push({
-            label: occ.dayOffset === 1 ? `${label} (${lang === "sq" ? "nesër" : "tomorrow"})` : label,
-            inMinutes: diff,
-            headsign,
-            routeLabel,
-            tripId: trip.id
-          });
-        }
-
-        out.sort((a, b) => a.inMinutes - b.inMinutes);
-        setRows(out.slice(0, 20));
-      } catch (e: any) {
-        setError(e?.message || (lang === "sq" ? "Dështoi ngarkimi i stacionit." : "Failed to load stop."));
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, [stopId, lang]);
-
-  const title = useMemo(() => stop?.name || t.stop, [stop, t.stop]);
-
-  const headerRight = (
-    <AnimatedPressable
-      onPress={async () => {
-        const next = await toggleFavoriteStop(stopId);
-        setIsFav(next.stops.includes(stopId));
-      }}
-      contentStyle={{
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        borderRadius: 16,
-        backgroundColor: UI.card2,
-        borderWidth: 1,
-        borderColor: UI.border
-      }}
-      scaleIn={0.98}
-    >
-      <Ionicons name={isFav ? "star" : "star-outline"} size={16} color={UI.text} />
-      <Text style={{ color: UI.text, fontWeight: "900" }}>{isFav ? t.favorited : t.favorite}</Text>
-    </AnimatedPressable>
+  const rows = React.useMemo(() => boardRows(net, [stop.index], now, 4), [net, stop, now]);
+  const patterns = React.useMemo(
+    () =>
+      [...new Set(net.visits[stop.index].filter((v) => v.pos < net.patterns[v.pattern].stops.length - 1).map((v) => v.pattern))],
+    [net, stop]
   );
+  const [picked, setPicked] = React.useState<number | null>(null);
+  const shown = picked ?? patterns[0];
+
+  const mapLines = React.useMemo(
+    () => patterns.map((p) => ({ id: String(p), color: net.lines[net.patterns[p].line].color, points: patternPath(net, p).path.points })),
+    [net, patterns]
+  );
+  const mapStops = React.useMemo(
+    () => group.stops.map((i) => ({ index: i, lat: net.stops[i].lat, lon: net.stops[i].lon, color: c.muted, big: true })),
+    [net, group, c.muted]
+  );
+
+  const plan = (set: (p: Place) => void) => {
+    set({ kind: "stop", name: group.name, lat: group.lat, lon: group.lon, stopIds: group.stops.map((i) => net.stops[i].id) });
+    navigation.navigate("Tabs", { screen: "Plan" });
+  };
+  const walk = () => {
+    const at = `${stop.lat},${stop.lon}`;
+    const native = Platform.OS === "ios" ? `http://maps.apple.com/?daddr=${at}&dirflg=w` : `geo:${at}?q=${at}(${encodeURIComponent(stop.name)})`;
+    Linking.openURL(native).catch(() =>
+      Linking.openURL(`https://www.openstreetmap.org/?mlat=${stop.lat}&mlon=${stop.lon}#map=18/${stop.lat}/${stop.lon}`)
+    );
+  };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: UI.bg0 }} edges={["top", "left", "right"]}>
-      <TopBar title={title} subtitle={t.nextDepartures} leftLabel={t.back} onBack={() => navigation.goBack()} right={headerRight} />
-
-      {routeChips.length ? (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 10 }}>
-          <Text style={{ color: UI.muted, fontWeight: "900", marginBottom: 10 }}>{t.routesServingStop}</Text>
-          <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-            {routeChips.slice(0, 20).map((c) => (
-              <AnimatedPressable
-                key={c.id}
-                onPress={() => navigation.navigate("Route", { routeId: c.id })}
-                contentStyle={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  gap: 8,
-                  paddingHorizontal: 12,
-                  paddingVertical: 10,
-                  borderRadius: 999,
-                  backgroundColor: UI.card2,
-                  borderWidth: 1,
-                  borderColor: UI.border
-                }}
-                scaleIn={0.98}
-              >
-                <Ionicons name="bus-outline" size={14} color={UI.text} />
-                <Text style={{ color: UI.text, fontWeight: "900" }}>{c.label}</Text>
-              </AnimatedPressable>
-            ))}
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Header
+        title={stop.name}
+        onBack={navigation.goBack}
+        right={
+          <IconButton
+            icon={saved ? "star" : "star-outline"}
+            label={saved ? t.unsave : t.save}
+            selected={saved}
+            onPress={() => toggleStop(stop.id)}
+            color={saved ? c.amber : undefined}
+          />
+        }
+      />
+      <ScrollView contentContainerStyle={{ paddingBottom: 36 }}>
+        <View style={s.map}>
+          <TransitMap
+            lines={mapLines}
+            stops={mapStops}
+            selected={stop.index}
+            focus={{ key: stop.id, center: stop, zoom: 15.5 }}
+            onStop={(i) => i !== stop.index && navigation.setParams({ stopId: net.stops[i].id })}
+          />
+        </View>
+        <View style={{ paddingHorizontal: GUTTER }}>
+          <View style={s.actions}>
+            <Button label={t.goHere} icon="flag" onPress={() => plan(setTo)} style={{ flex: 1 }} />
+            <Button label={t.fromHere} icon="log-out-outline" kind="quiet" onPress={() => plan(setFrom)} style={{ flex: 1 }} />
+            <IconButton icon="walk" label={t.walkThere} onPress={walk} />
           </View>
-        </View>
-      ) : null}
 
-      {loading ? (
-        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-          <ActivityIndicator size="large" color="#fff" />
-        </View>
-      ) : error ? (
-        <EmptyState icon="warning-outline" title={error} subtitle={lang === "sq" ? "Provo përsëri më vonë." : "Try again later."} />
-      ) : (
-        <FlatList
-          contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
-          data={rows}
-          keyExtractor={(x) => `${x.tripId}-${x.label}`}
-          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-          ListEmptyComponent={<EmptyState icon="time-outline" title={t.noDepartures ?? "No departures"} subtitle={t.nextDepartures} />}
-          renderItem={({ item }) => (
-            <View
-              style={{
-                padding: 14,
-                borderRadius: 18,
-                backgroundColor: UI.card,
-                borderWidth: 1,
-                borderColor: UI.border
-              }}
-            >
-              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-                <Text style={{ color: UI.text, fontSize: 18, fontWeight: "900" }}>{item.label}</Text>
-                <Text style={{ color: UI.muted, fontWeight: "900" }}>{item.inMinutes} min</Text>
-              </View>
+          <SectionTitle
+            right={
+              stop.towards ? (
+                <Txt v="small" color="muted" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {t.towards(stop.towards)}
+                </Txt>
+              ) : undefined
+            }
+          >
+            {t.nextBuses}
+          </SectionTitle>
+          <Card>
+            {rows.map((row, i) => (
+              <React.Fragment key={row.key}>
+                {i ? <Divider inset={14} /> : null}
+                <DepartureRow
+                  net={net}
+                  row={row}
+                  now={now}
+                  onPress={() => navigation.push("Line", { lineId: net.lines[row.line].id, pattern: row.pattern })}
+                />
+              </React.Fragment>
+            ))}
+            {rows.length === 0 ? (
+              <Txt color="muted" style={{ padding: 14 }}>
+                {patterns.length ? t.noDepartures : t.noDeparturesHere}
+              </Txt>
+            ) : null}
+          </Card>
 
-              <Text style={{ marginTop: 8, color: UI.text, fontWeight: "900" }}>
-                {item.routeLabel}
-                {item.headsign ? ` • ${item.headsign}` : ""}
-              </Text>
-            </View>
-          )}
-        />
-      )}
-    </SafeAreaView>
+          {others.length ? (
+            <>
+              <SectionTitle>{t.sameName}</SectionTitle>
+              <Card>
+                {others.map((i, n) => (
+                  <React.Fragment key={i}>
+                    {n ? <Divider inset={14} /> : null}
+                    <Press onPress={() => navigation.setParams({ stopId: net.stops[i].id })} style={s.other}>
+                      <View style={{ flex: 1 }}>
+                        <Txt v="strong">{net.stops[i].name}</Txt>
+                        {net.stops[i].towards ? (
+                          <Txt v="small" color="muted">
+                            {t.towards(net.stops[i].towards)}
+                          </Txt>
+                        ) : null}
+                      </View>
+                      <View style={s.badges}>
+                        {net.stops[i].lines.slice(0, 4).map((l) => (
+                          <LineBadge key={l} line={net.lines[l]} size="sm" />
+                        ))}
+                      </View>
+                    </Press>
+                  </React.Fragment>
+                ))}
+              </Card>
+            </>
+          ) : null}
+
+          {patterns.length ? (
+            <>
+              <SectionTitle>{t.timetable}</SectionTitle>
+              {patterns.length > 1 ? (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 10 }}>
+                  {patterns.map((p) => {
+                    const active = p === shown;
+                    return (
+                      <Press
+                        key={p}
+                        haptic
+                        onPress={() => setPicked(p)}
+                        accessibilityState={{ selected: active }}
+                        style={[s.pick, { backgroundColor: active ? c.card : c.sunken, borderColor: active ? c.text : "transparent" }]}
+                      >
+                        <LineBadge line={net.lines[net.patterns[p].line]} size="sm" />
+                        <Txt v="smallStrong" color={active ? "text" : "muted"}>
+                          {directionLabel(net, net.patterns[p], t)}
+                        </Txt>
+                      </Press>
+                    );
+                  })}
+                </ScrollView>
+              ) : null}
+              <Timetable stop={stop.index} patterns={[patterns.includes(shown) ? shown : patterns[0]]} now={now} />
+            </>
+          ) : null}
+          <Txt v="small" color="faint" style={{ marginTop: 14, textAlign: "center" }}>
+            {t.scheduled}
+          </Txt>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
+
+const s = StyleSheet.create({
+  map: { height: 190, overflow: "hidden" },
+  actions: { flexDirection: "row", gap: 10, marginTop: 14, alignItems: "center" },
+  other: { flexDirection: "row", alignItems: "center", padding: 14, gap: 10 },
+  badges: { flexDirection: "row", gap: 4 },
+  pick: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 42,
+    paddingHorizontal: 10,
+    borderRadius: RADIUS.md,
+    borderWidth: 1.5
+  }
+});

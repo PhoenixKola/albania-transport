@@ -13,7 +13,7 @@ module.exports = {
   android: {
     edgeToEdgeEnabled: true,
     predictiveBackGestureEnabled: false,
-    package: "com.phoenixkola.tiranatransport",
+    package: "com.phoenixkola.tiranatransport2",
     permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"],
     blockedPermissions: [
       "android.permission.READ_EXTERNAL_STORAGE",

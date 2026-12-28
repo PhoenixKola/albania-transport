@@ -59,7 +59,9 @@ function Banner({ bottomInset }: { bottomInset: number }) {
     <View
       style={[
         s.bar,
-        loaded && { paddingTop: 8, paddingBottom: bottomInset + 8, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card },
+        loaded
+          ? { paddingTop: 8, paddingBottom: bottomInset + 8, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.card }
+          : s.waiting,
         typing && s.hidden
       ]}
     >
@@ -88,4 +90,4 @@ export const openAdChoices = () => {
   AdsConsent.showPrivacyOptionsForm().catch(() => {});
 };
 
-const s = StyleSheet.create({ bar: { alignItems: "center" }, hidden: { display: "none" } });
+const s = StyleSheet.create({ bar: { alignItems: "center" }, waiting: { height: 0, overflow: "hidden" }, hidden: { display: "none" } });

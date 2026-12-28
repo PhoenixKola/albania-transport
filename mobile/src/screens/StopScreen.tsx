@@ -1,6 +1,8 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import React from "react";
 import { Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AdBanner } from "../ads";
 import { directionLabel, useLang } from "../i18n";
 import { boardRows, patternPath } from "../lib/network";
 import type { Place } from "../lib/planner";
@@ -18,6 +20,7 @@ export default function StopScreen({ route, navigation }: NativeStackScreenProps
   const { net } = useNetwork();
   const { t } = useLang();
   const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const now = useNow();
   const { favorites, toggleStop, setFrom, setTo } = useUser();
   const stop = net.stops[net.stopById.get(route.params.stopId) ?? 0];
@@ -177,6 +180,7 @@ export default function StopScreen({ route, navigation }: NativeStackScreenProps
           </Txt>
         </View>
       </ScrollView>
+      <AdBanner bottomInset={insets.bottom} />
     </View>
   );
 }

@@ -3,6 +3,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import Constants from "expo-constants";
 import React from "react";
 import { Linking, ScrollView, StyleSheet, View } from "react-native";
+import { adChoicesRequired, openAdChoices } from "../ads";
 import { LINKS } from "../config";
 import { dateLabel, useLang } from "../i18n";
 import type { RootParams } from "../navigation";
@@ -15,6 +16,11 @@ export default function SettingsScreen({ navigation }: NativeStackScreenProps<Ro
   const { c, mode, setMode } = useTheme();
   const { net, sync, refresh } = useNetwork();
   const status = { idle: "", syncing: "", current: t.upToDate, updated: t.updated, offline: t.offline }[sync];
+
+  const [adChoices, setAdChoices] = React.useState(false);
+  React.useEffect(() => {
+    adChoicesRequired().then(setAdChoices);
+  }, []);
 
   const links = [
     { label: t.sourcePortal, url: LINKS.portal },
@@ -76,6 +82,17 @@ export default function SettingsScreen({ navigation }: NativeStackScreenProps<Ro
               </Press>
             </React.Fragment>
           ))}
+          {adChoices ? (
+            <>
+              <Divider inset={14} />
+              <Press onPress={openAdChoices} style={s.link}>
+                <Txt v="strong" style={{ flex: 1 }}>
+                  {t.adChoices}
+                </Txt>
+                <Ionicons name="chevron-forward" size={18} color={c.faint} />
+              </Press>
+            </>
+          ) : null}
         </Card>
         <View style={{ gap: 12, marginTop: 18 }}>
           <Txt v="small" color="muted">

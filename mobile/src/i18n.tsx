@@ -114,6 +114,7 @@ const EN = {
   sourceMunicipality: "Municipality of Tirana, urban lines",
   sourceGtfs: "City timetable data (GTFS)",
   privacy: "Privacy policy",
+  adChoices: "Ad choices",
   attribution:
     "Timetable by the Municipality of Tirana, Directorate of Transportation and Road Traffic (CC BY-SA 4.0). Map by OpenFreeMap, © OpenMapTiles, data from OpenStreetMap.",
   disclaimer:
@@ -232,6 +233,7 @@ const SQ: Strings = {
   sourceMunicipality: "Bashkia e Tiranës, linjat urbane",
   sourceGtfs: "Të dhënat e orarit (GTFS)",
   privacy: "Politika e privatësisë",
+  adChoices: "Zgjedhjet për reklamat",
   attribution:
     "Orari nga Bashkia e Tiranës, Drejtoria e Transportit dhe Trafikut Rrugor (CC BY-SA 4.0). Harta nga OpenFreeMap, © OpenMapTiles, të dhëna nga OpenStreetMap.",
   disclaimer:

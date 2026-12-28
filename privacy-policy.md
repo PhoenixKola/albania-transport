@@ -1,6 +1,6 @@
 # Privacy Policy — Tirana Transport
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-28_
 
 Tirana Transport (“the App”) helps you browse Tirana public transport routes and stops, view scheduled departures, plan trips, save favorites, and see nearby stops.
 
@@ -32,24 +32,13 @@ The App fetches public transport schedule data from publicly available sources:
 The App uses these sources to display routes, stops, and scheduled departures.
 
 ## Advertising
-If you enable ads in the App, it may display ads and use third-party advertising SDKs (for example, Google Mobile Ads / AdMob).
-
-These SDKs may automatically collect certain device and usage information in order to serve and measure ads. This may include:
-- IP address (used for network communication)
-- Approximate location inferred from IP (depending on the ad network’s settings)
-- Ad performance and interaction data (e.g., impressions, clicks)
-- Basic device information (such as device model, OS version)
-
-We do not use this data to identify you personally.
-
-You can reset or limit ad personalization from your device settings:
-- Android: Settings → Privacy → Ads (wording may vary by Android version)
+The App does not show ads and does not use your advertising ID.
 
 ## Analytics
-The App does not use a separate in-app analytics product to track you (beyond what advertising SDKs may collect for ad measurement).
+The App does not use analytics or tracking tools.
 
 ## Sharing
-We do not sell your personal data. However, ad providers (if used) may process certain data (described above) to provide advertising and measure performance.
+We do not sell your personal data. The only information that reaches another service is what your device sends when it downloads the timetable and map tiles, as described above.
 
 ## Security
 The App does not use accounts or passwords. It downloads only public transport schedule data and stores only local preferences and cached data on your device.

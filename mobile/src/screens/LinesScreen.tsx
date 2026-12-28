@@ -1,5 +1,6 @@
 import React from "react";
 import { FlatList, StyleSheet, View } from "react-native";
+import { AdBanner } from "../ads";
 import { lineTitle, useLang } from "../i18n";
 import type { Line } from "../lib/network";
 import { daySummary } from "../lib/network";
@@ -66,6 +67,7 @@ export default function LinesScreen() {
           </Press>
         )}
       />
+      <AdBanner />
     </View>
   );
 }

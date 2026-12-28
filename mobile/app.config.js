@@ -1,3 +1,10 @@
+const ads = require("./ads.config.json");
+
+const GOOGLE_TEST_PUBLISHER = "ca-app-pub-3940256099942544";
+if (ads.enabled && process.env.EAS_BUILD_PROFILE === "production" && JSON.stringify(ads).includes(GOOGLE_TEST_PUBLISHER)) {
+  throw new Error("Ads are on, but ads.config.json still has Google's test IDs. Put in the AdMob app ID and banner unit ID.");
+}
+
 module.exports = {
   name: "Tirana Transport",
   slug: "tirana-transport",
@@ -28,6 +35,7 @@ module.exports = {
     }
   },
   plugins: [
+    ...(ads.enabled ? [["react-native-google-mobile-ads", { androidAppId: ads.androidAppId }]] : []),
     "@maplibre/maplibre-react-native",
     "expo-font",
     [

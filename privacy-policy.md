@@ -5,7 +5,7 @@ _Last updated: 2026-12-28_
 Tirana Transport (“the App”) helps you browse Tirana public transport routes and stops, view scheduled departures, plan trips, save favorites, and see nearby stops.
 
 ## What data we collect
-**We do not ask for or collect personal information** such as your name, email address, phone number, contacts or photos. Your location, if you allow it, is used only on your device (see below).
+**We do not ask for or collect personal information** such as your name, email address, phone number, contacts or photos. Your location, if you allow it, is used only on your device (see below). From version 2.1, the ads in the App involve data collected by Google (see Advertising).
 
 ## Data stored on your device
 The App stores the following **locally on your device** (on-device storage) to provide core functionality and remember your preferences:
@@ -32,13 +32,19 @@ The App fetches public transport schedule data from publicly available sources:
 The App uses these sources to display routes, stops, and scheduled departures.
 
 ## Advertising
-The App does not show ads and does not use your advertising ID.
+**Version 2.0 of the App shows no ads** and does not use your advertising ID.
+
+**From version 2.1, the App shows banner ads from Google AdMob.** To serve and measure ads and prevent fraud, Google may collect and share your IP address (which can indicate your approximate location), advertising ID and other device identifiers, how you interact with ads, and diagnostic information about the App.
+
+Where the law requires it, the App asks for your consent first. You can change your answer at any time in Settings → Ad choices. You can also reset or delete your advertising ID in your device settings.
+
+The App does not pass your favorites, trips or GPS location to Google. See [how Google uses information from apps that use its services](https://policies.google.com/technologies/partner-sites).
 
 ## Analytics
-The App does not use analytics or tracking tools.
+The App does not use a separate analytics or tracking product. From version 2.1, Google AdMob measures how its ads perform, as described above.
 
 ## Sharing
-We do not sell your personal data. The only information that reaches another service is what your device sends when it downloads the timetable and map tiles, as described above.
+We do not sell your personal data. Information reaches other services only when your device downloads the timetable and map tiles and, from version 2.1, when it loads ads, as described above.
 
 ## Security
 The App does not use accounts or passwords. It downloads only public transport schedule data and stores only local preferences and cached data on your device.
